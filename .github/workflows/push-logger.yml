@@ -1,0 +1,40 @@
+name: Push Logger Workflow
+
+# 1. Trigger when a push happens on the master branch
+on:
+  push:
+    branches: [ "master" ]
+
+# 2. Prevent infinite loops when the Action commits the log file back
+jobs:
+  log-push-event:
+    # Skip running if the commit was made by the GitHub Actions bot itself
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step A: Download your repository files
+      - name: Checkout master branch
+        uses: actions/checkout@v4
+
+      # Step B: Display custom messages in the Action logs
+      - name: Display messages
+        run: |
+          echo "🚀 A push event was detected on the master branch!"
+          echo "Triggered by user: ${{ github.actor }}"
+          echo "Commit message: ${{ github.event.head_commit.message }}"
+
+      # Step C: Create/update a log file with timestamp and details
+      - name: Generate action log file
+        run: |
+          echo "Push detected at $(date -u) by ${{ github.actor }} | Commit: ${{ github.sha }}" >> action_history.log
+          echo "✅ Log entry added to action_history.log"
+
+      # Step D: Commit and push the new log file back to master
+      - name: Commit and push log file to master
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add action_history.log
+          git commit -m "chore: append push event to action_history.log"
+          git push
